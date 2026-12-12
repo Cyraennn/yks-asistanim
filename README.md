@@ -1,10 +1,20 @@
-# YKS Asistanım
+# YKS Asistanım — Exam Prep Assistant
 
-TYT/AYT hazırlığı için soru asistanı, konu anlatımı, test, PDF ve sesli öğretmen.
+Study assistant for Turkey's university entrance exam (YKS: TYT/AYT).
 
+**Tabs**
+- **Asistan** – ask by text or photo
+- **Konular** – topic explanations for TYT/AYT subjects
+- **Test** – AI-generated ÖSYM-style 5-option questions, net score (4 wrong = −1 correct) and a mistakes list
+- **PDF** – load a PDF and ask questions about it
+- **Sesli** – voice tutor (speech-to-text + TTS)
+
+**Run**
 ```bash
 flutter pub get
 flutter run --dart-define=OPENROUTER_API_KEY=sk-or-...
+flutter test
 ```
-
 Release APK (Windows): `tool/apk_derle.ps1` → `dist/`
+
+🇹🇷 TYT/AYT hazırlığı için soru asistanı, konu anlatımı, net hesaplı test, PDF ve sesli öğretmen.
