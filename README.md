@@ -1,5 +1,8 @@
 # YKS Asistanım — Exam Prep Assistant
 
+<p><img src="../docs/mockups/yks1.png" width="230" alt="Test setup"> <img src="../docs/mockups/yks2.png" width="230" alt="Question"></p>
+<sub>UI mockup · arayüz çizimi</sub>
+
 Study assistant for Turkey's university entrance exam (YKS: TYT/AYT).
 
 **Tabs**
