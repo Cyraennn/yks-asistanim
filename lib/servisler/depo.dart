@@ -30,10 +30,10 @@ class Soru {
 ///
 /// [dogru] ve [yanlis] sayıları verilir (boşlar nete etki etmez).
 /// Dönen değer sonuç ekranında "Net: 7,25" gibi gösterilir.
+/// ÖSYM'de olduğu gibi net eksiye düşebilir; sonuç 2 basamağa yuvarlanır.
 double netHesapla(int dogru, int yanlis) {
-  // TODO: YKS net kuralını burada uygula.
-  // Düşünülecekler: net eksiye düşebilir mi (ÖSYM'de düşebilir)? Kaç basamağa yuvarlanmalı?
-  return dogru.toDouble();
+  final net = dogru - yanlis / 4;
+  return (net * 100).round() / 100;
 }
 
 class Depo {
