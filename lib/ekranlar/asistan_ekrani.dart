@@ -5,6 +5,7 @@ import '../servisler/depo.dart';
 import '../talimatlar.dart';
 import '../tema.dart';
 import '../veri/konular.dart';
+import '../servisler/anahtar.dart';
 
 /// Yazılı asistan: ders + mod seçilir, soru yazılır ya da fotoğrafı çekilir.
 class AsistanEkrani extends StatefulWidget {
@@ -28,6 +29,25 @@ class _AsistanEkraniState extends State<AsistanEkrani> {
             tooltip: 'Yeni sohbet',
             icon: const Icon(Icons.refresh_rounded),
             onPressed: () => setState(() => _oturum++),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Hesap',
+            icon: const Icon(Icons.account_circle_outlined),
+            onSelected: (_) async {
+              final evet = await showDialog<bool>(
+                context: context,
+                builder: (c) => AlertDialog(
+                  title: const Text('Çıkış yap'),
+                  content: const Text('OpenRouter anahtarın bu telefondan silinecek. Tekrar giriş yapabilirsin.'),
+                  actions: [
+                    TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Vazgeç')),
+                    FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Çıkış yap')),
+                  ],
+                ),
+              );
+              if (evet == true) await Anahtar.sil();
+            },
+            itemBuilder: (_) => const [PopupMenuItem(value: 'cikis', child: Text('Çıkış yap'))],
           ),
         ],
       ),

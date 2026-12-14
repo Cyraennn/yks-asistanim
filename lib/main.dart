@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:pdfrx/pdfrx.dart';
 
 import 'ekranlar/asistan_ekrani.dart';
+import 'ekranlar/giris_ekrani.dart';
 import 'ekranlar/konu_ekrani.dart';
 import 'ekranlar/pdf_ekrani.dart';
 import 'ekranlar/sesli_ekran.dart';
 import 'ekranlar/test_ekrani.dart';
+import 'servisler/anahtar.dart';
 import 'servisler/depo.dart';
 import 'servisler/ses.dart';
 import 'tema.dart';
@@ -13,6 +15,7 @@ import 'tema.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Depo.baslat();
+  await Anahtar.yukle();
   await pdfrxFlutterInitialize();
   runApp(const Uygulama());
 }
@@ -24,7 +27,12 @@ class Uygulama extends StatelessWidget {
         title: 'YKS Asistanım',
         debugShowCheckedModeBanner: false,
         theme: tema(),
-        home: const AnaSayfa(),
+        // Giriş yoksa (ya da anahtar geçersiz olunca) giriş ekranı gösterilir.
+        home: ValueListenableBuilder<bool>(
+          valueListenable: Anahtar.girisli,
+          builder: (context, girisli, _) =>
+              girisli ? const AnaSayfa() : GirisEkrani(girisYapildi: () {}),
+        ),
       );
 }
 

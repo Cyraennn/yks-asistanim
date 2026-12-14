@@ -18,6 +18,6 @@ flutter pub get
 flutter run --dart-define=OPENROUTER_API_KEY=sk-or-...
 flutter test
 ```
-Release APK (Windows): `tool/apk_derle.ps1` → `dist/`
+Release APK (Windows): `tool/apk_derle.ps1` → `dist/`. Uygulamaya API anahtarı gömülmez; kullanıcılar ilk açılışta kendi ücretsiz OpenRouter hesabıyla giriş yapar (OAuth PKCE) ya da anahtarlarını elle girer.
 
 🇹🇷 TYT/AYT hazırlığı için soru asistanı, konu anlatımı, net hesaplı test, PDF ve sesli öğretmen.

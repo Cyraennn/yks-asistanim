@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as img;
 
+import 'anahtar.dart';
+
 /// Kullanıcıya gösterilecek Türkçe hata.
 class AiHatasi implements Exception {
   final String mesaj;
@@ -73,16 +75,16 @@ class AiAyar {
 }
 
 class AiServisi {
-  // Anahtar derlerken gömülür: tool/apk_derle.ps1 .openrouter_anahtar dosyasını okur.
-  static const _anahtar = String.fromEnvironment('OPENROUTER_API_KEY');
+  // Gömülü anahtar yok: her kullanıcı kendi OpenRouter hesabıyla giriş yapar (bkz. Anahtar).
   static final _adres = Uri.parse('https://openrouter.ai/api/v1/chat/completions');
 
   /// [sistem] talimatıyla birlikte sohbet geçmişini gönderir, cevap metnini döndürür.
-  /// Ücretsiz hesapta günde 50 istek hakkı var; her deneme bundan düşer, o yüzden
+  /// Kullanıcının ücretsiz hesabında günde ~50 istek hakkı var; her deneme bundan düşer, o yüzden
   /// deneme sayısı [ayar] ile sınırlı tutulur.
   Future<String> sor(String sistem, List<Mesaj> gecmis, {AiAyar ayar = AiAyar.sohbet}) async {
-    if (_anahtar.isEmpty) {
-      throw const AiHatasi('API anahtarı yok. Uygulamayı tool/apk_derle.ps1 ile derle.');
+    if ((Anahtar.deger ?? '').isEmpty) {
+      await Anahtar.sil(); // giriş ekranına döner
+      throw const AiHatasi('Önce OpenRouter hesabınla giriş yapmalısın.');
     }
     final mesajlar = [
       {'role': 'system', 'content': sistem},
@@ -112,7 +114,7 @@ class AiServisi {
           .post(
             _adres,
             headers: {
-              'Authorization': 'Bearer $_anahtar',
+              'Authorization': 'Bearer ${Anahtar.deger}',
               'Content-Type': 'application/json',
               'X-Title': 'YKS Asistani',
             },
@@ -131,11 +133,16 @@ class AiServisi {
     }
 
     if (yanit.statusCode == 401) {
-      throw const AiHatasi('API anahtarı geçersiz.');
+      // Anahtar silinmiş ya da iptal edilmiş: yeniden giriş istenir.
+      await Anahtar.sil();
+      throw const AiHatasi('Oturumun sona erdi, tekrar giriş yap.');
+    }
+    if (yanit.statusCode == 402) {
+      throw const AiHatasi('OpenRouter hesabında kredi gerekiyor. Ücretsiz modeller için hesabını kontrol et.');
     }
     // Günlük ücretsiz hak bittiyse başka modeli denemek de boşa gider.
     if (yanit.statusCode == 429 && utf8.decode(yanit.bodyBytes).contains('per-day')) {
-      throw const AiHatasi('Bugünkü ücretsiz soru hakkı bitti (günde 50). Yarın tekrar dene.');
+      throw const AiHatasi('Bugünkü ücretsiz soru hakkın bitti (günde ~50). Yarın tekrar dene.');
     }
     // 403: bazı modeller bölge/denetim nedeniyle reddediyor; sıradakine geç.
     if (yanit.statusCode == 429 || yanit.statusCode == 403 || yanit.statusCode >= 500 || yanit.statusCode == 404) {
