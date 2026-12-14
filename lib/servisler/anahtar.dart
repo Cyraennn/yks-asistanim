@@ -149,6 +149,49 @@ class Anahtar {
     }
   }
 
+  // ---------------------------------------------------------------- Yedek: kodla giriş
+
+  static String? _kodDogrulayici;
+
+  /// Yedek yol: geri dönüş adresi olmadan giriş sayfası açılır, OpenRouter
+  /// kodu ekranda gösterir; kullanıcı kodu kopyalayıp uygulamaya yapıştırır.
+  static Future<void> kodlaGirisBaslat() async {
+    final dogrulayici = _rastgele(64);
+    _kodDogrulayici = dogrulayici;
+    final meydan = base64Url.encode(sha256.convert(ascii.encode(dogrulayici)).bytes).replaceAll('=', '');
+    final adres = Uri.https('openrouter.ai', '/auth', {
+      'code_challenge': meydan,
+      'code_challenge_method': 'S256',
+      'key_label': 'YKS Asistanım',
+    });
+    final acildi = await launchUrl(adres, mode: LaunchMode.externalApplication);
+    if (!acildi) throw const AiHatasi('Tarayıcı açılamadı.');
+  }
+
+  static Future<void> kodlaGirisBitir(String kod) async {
+    final dogrulayici = _kodDogrulayici;
+    if (dogrulayici == null) throw const AiHatasi('Önce "Kodu al" butonuna bas.');
+    final k = kod.trim();
+    if (k.isEmpty) throw const AiHatasi('Kodu yapıştır.');
+    final http.Response y;
+    try {
+      y = await http
+          .post(
+            Uri.parse('https://openrouter.ai/api/v1/auth/keys'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'code': k, 'code_verifier': dogrulayici, 'code_challenge_method': 'S256'}),
+          )
+          .timeout(const Duration(seconds: 30));
+    } catch (_) {
+      throw const AiHatasi('Bağlantı kurulamadı. İnternetini kontrol et.');
+    }
+    if (y.statusCode != 200) throw const AiHatasi('Kod geçersiz ya da süresi doldu (10 dk). "Kodu al" ile yeniden dene.');
+    final anahtar = jsonDecode(utf8.decode(y.bodyBytes))['key'];
+    if (anahtar is! String || anahtar.isEmpty) throw const AiHatasi('Anahtar alınamadı. Tekrar dene.');
+    _kodDogrulayici = null;
+    await kaydet(anahtar);
+  }
+
   static Future<void> girisIptal() async {
     final s = _sunucu;
     _sunucu = null;

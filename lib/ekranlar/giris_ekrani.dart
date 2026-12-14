@@ -17,14 +17,17 @@ class GirisEkrani extends StatefulWidget {
 
 class _GirisEkraniState extends State<GirisEkrani> {
   final _anahtarKutusu = TextEditingController();
+  final _kodKutusu = TextEditingController();
   bool _bekliyor = false;
   bool _elle = false;
+  bool _kodla = false;
   String? _hata;
 
   @override
   void dispose() {
     Anahtar.girisIptal();
     _anahtarKutusu.dispose();
+    _kodKutusu.dispose();
     super.dispose();
   }
 
@@ -42,6 +45,16 @@ class _GirisEkraniState extends State<GirisEkrani> {
       if (mounted) setState(() => _hata = 'Beklenmeyen bir hata oldu, tekrar dene.');
     } finally {
       if (mounted) setState(() => _bekliyor = false);
+    }
+  }
+
+  /// Tarayıcı açma gibi, başarıda ekran değiştirmeyen işler için.
+  Future<void> _calistirSessiz(Future<void> Function() is_) async {
+    setState(() => _hata = null);
+    try {
+      await is_();
+    } on AiHatasi catch (e) {
+      if (mounted) setState(() => _hata = e.mesaj);
     }
   }
 
@@ -80,10 +93,10 @@ class _GirisEkraniState extends State<GirisEkrani> {
               icon: _bekliyor && !_elle
                   ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                   : const Icon(Icons.login_rounded),
-              label: Text(_bekliyor && !_elle ? 'Tarayıcıda giriş bekleniyor…' : 'OpenRouter ile giriş yap'),
+              label: Text(_bekliyor && !_elle && !_kodla ? 'Tarayıcıda giriş bekleniyor…' : 'OpenRouter ile giriş yap'),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(54)),
             ),
-            if (_bekliyor && !_elle)
+            if (_bekliyor && !_elle && !_kodla)
               TextButton(
                 onPressed: () {
                   Anahtar.girisIptal();
@@ -93,7 +106,48 @@ class _GirisEkraniState extends State<GirisEkrani> {
               ),
             const SizedBox(height: 6),
             TextButton(
-              onPressed: _bekliyor ? null : () => setState(() => _elle = !_elle),
+              onPressed: () {
+                Anahtar.girisIptal();
+                setState(() {
+                  _bekliyor = false;
+                  _kodla = !_kodla;
+                  _elle = false;
+                });
+              },
+              child: Text(_kodla ? 'Vazgeç' : 'Tarayıcıdan geri dönemedim, kodla giriş yap'),
+            ),
+            if (_kodla) ...[
+              const Text('1) "Kodu al"a bas, OpenRouter\'da giriş yapıp izin ver.\n2) Ekranda çıkan kodu kopyala, buraya yapıştır.',
+                  style: TextStyle(color: Renk.yazi, height: 1.4)),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _bekliyor ? null : () => _calistirSessiz(Anahtar.kodlaGirisBaslat),
+                icon: const Icon(Icons.open_in_new_rounded),
+                label: const Text('Kodu al'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: _kodKutusu,
+                autocorrect: false,
+                enableSuggestions: false,
+                decoration: InputDecoration(
+                  hintText: 'Kodu buraya yapıştır',
+                  filled: true,
+                  fillColor: Colors.white,
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: _bekliyor ? null : () => _calistir(() => Anahtar.kodlaGirisBitir(_kodKutusu.text)),
+                child: Text(_bekliyor ? 'Kontrol ediliyor…' : 'Giriş yap'),
+              ),
+            ],
+            TextButton(
+              onPressed: _bekliyor ? null : () => setState(() {
+                _elle = !_elle;
+                _kodla = false;
+              }),
               child: Text(_elle ? 'Vazgeç' : 'Anahtarım var, elle gireceğim'),
             ),
             if (_elle) ...[

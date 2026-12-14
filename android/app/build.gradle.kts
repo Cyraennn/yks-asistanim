@@ -1,8 +1,15 @@
+import java.util.Properties
+import java.io.FileInputStream
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Yayın imzası: android/key.properties (gitignore'da). Yoksa debug imzasıyla derlenir.
+val anahtarDosyasi = rootProject.file("key.properties")
+val anahtarAyar = Properties().apply { if (anahtarDosyasi.exists()) load(FileInputStream(anahtarDosyasi)) }
 
 android {
     namespace = "com.cyraennn.yks_asistani"
@@ -28,11 +35,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        create("yayin") {
+            if (anahtarDosyasi.exists()) {
+                keyAlias = anahtarAyar["keyAlias"] as String
+                keyPassword = anahtarAyar["keyPassword"] as String
+                storeFile = file(anahtarAyar["storeFile"] as String)
+                storePassword = anahtarAyar["storePassword"] as String
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Yayın imzası: Play Store için kendi keystore ayarını ekle.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (anahtarDosyasi.exists()) signingConfigs.getByName("yayin")
+                            else signingConfigs.getByName("debug")
         }
     }
 }

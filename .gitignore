@@ -55,3 +55,7 @@ app.*.map.json
 .google_anahtar
 *.apk
 dist/
+
+android/key.properties
+*.jks
+*.keystore
